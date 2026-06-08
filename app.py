@@ -10,35 +10,171 @@ st.set_page_config(
 
 st.title("🚗 SPK Pemilihan Mobil Toyota Menggunakan TOPSIS")
 
-# ==========================
-# DATA ALTERNATIF
-# ==========================
+# =====================================================
+# SESSION STATE
+# =====================================================
 
-data = {
-    "Mobil": [
-        "Toyota Avanza",
-        "Toyota Rush",
-        "Toyota Veloz Hybrid",
-        "Toyota Innova Reborn",
-        "Toyota Innova Zenix Hybrid"
-    ],
-    "Harga": [230, 310, 320, 430, 540],
-    "BBM": [14, 13, 29, 12, 20],
-    "Keamanan": [3, 4, 4, 4, 5],
-    "SparePart": [5, 5, 4, 4, 4],
-    "AfterSales": [5, 5, 4, 5, 5]
-}
+if "data_mobil" not in st.session_state:
+    st.session_state.data_mobil = pd.DataFrame({
+        "Mobil": [
+            "Toyota Avanza",
+            "Toyota Rush",
+            "Toyota Veloz Hybrid",
+            "Toyota Innova Reborn",
+            "Toyota Innova Zenix Hybrid"
+        ],
+        "Harga": [230, 310, 320, 430, 540],
+        "BBM": [14, 13, 29, 12, 20],
+        "Keamanan": [3, 4, 4, 4, 5],
+        "SparePart": [5, 5, 4, 4, 4],
+        "AfterSales": [5, 5, 4, 5, 5]
+    })
 
-df = pd.DataFrame(data)
+df = st.session_state.data_mobil
 
-st.subheader("Data Alternatif")
-st.dataframe(df, use_container_width=True)
+# =====================================================
+# CREATE DATA
+# =====================================================
 
-# ==========================
+st.sidebar.header("➕ Tambah Data Mobil")
+
+with st.sidebar.form("form_tambah"):
+
+    nama = st.text_input("Nama Mobil")
+    harga = st.number_input("Harga", min_value=1)
+    bbm = st.number_input("BBM", min_value=1)
+    keamanan = st.number_input("Keamanan", min_value=1, max_value=5)
+    sparepart = st.number_input("Spare Part", min_value=1, max_value=5)
+    aftersales = st.number_input("After Sales", min_value=1, max_value=5)
+
+    submit_tambah = st.form_submit_button("Tambah Data")
+
+    if submit_tambah:
+
+        data_baru = pd.DataFrame({
+            "Mobil": [nama],
+            "Harga": [harga],
+            "BBM": [bbm],
+            "Keamanan": [keamanan],
+            "SparePart": [sparepart],
+            "AfterSales": [aftersales]
+        })
+
+        st.session_state.data_mobil = pd.concat(
+            [st.session_state.data_mobil, data_baru],
+            ignore_index=True
+        )
+
+        st.success("Data berhasil ditambahkan!")
+
+# =====================================================
+# READ DATA
+# =====================================================
+
+st.subheader("📋 Data Alternatif")
+
+st.dataframe(
+    st.session_state.data_mobil,
+    use_container_width=True
+)
+
+# =====================================================
+# UPDATE DATA
+# =====================================================
+
+st.subheader("✏️ Edit Data Mobil")
+
+pilih_edit = st.selectbox(
+    "Pilih Mobil",
+    df["Mobil"]
+)
+
+index_edit = df[df["Mobil"] == pilih_edit].index[0]
+
+with st.form("form_edit"):
+
+    edit_nama = st.text_input(
+        "Nama Mobil",
+        df.loc[index_edit, "Mobil"]
+    )
+
+    edit_harga = st.number_input(
+        "Harga",
+        value=int(df.loc[index_edit, "Harga"])
+    )
+
+    edit_bbm = st.number_input(
+        "BBM",
+        value=int(df.loc[index_edit, "BBM"])
+    )
+
+    edit_keamanan = st.number_input(
+        "Keamanan",
+        min_value=1,
+        max_value=5,
+        value=int(df.loc[index_edit, "Keamanan"])
+    )
+
+    edit_sparepart = st.number_input(
+        "Spare Part",
+        min_value=1,
+        max_value=5,
+        value=int(df.loc[index_edit, "SparePart"])
+    )
+
+    edit_aftersales = st.number_input(
+        "After Sales",
+        min_value=1,
+        max_value=5,
+        value=int(df.loc[index_edit, "AfterSales"])
+    )
+
+    submit_edit = st.form_submit_button("Update Data")
+
+    if submit_edit:
+
+        st.session_state.data_mobil.loc[index_edit] = [
+            edit_nama,
+            edit_harga,
+            edit_bbm,
+            edit_keamanan,
+            edit_sparepart,
+            edit_aftersales
+        ]
+
+        st.success("Data berhasil diupdate!")
+
+# =====================================================
+# DELETE DATA
+# =====================================================
+
+st.subheader("🗑️ Hapus Data")
+
+pilih_hapus = st.selectbox(
+    "Pilih Mobil yang Akan Dihapus",
+    df["Mobil"],
+    key="hapus"
+)
+
+if st.button("Hapus Data"):
+
+    st.session_state.data_mobil = (
+        st.session_state.data_mobil[
+            st.session_state.data_mobil["Mobil"] != pilih_hapus
+        ]
+        .reset_index(drop=True)
+    )
+
+    st.success("Data berhasil dihapus!")
+
+# Refresh dataframe
+df = st.session_state.data_mobil
+
+# =====================================================
 # BOBOT
-# ==========================
+# =====================================================
 
-st.subheader("Bobot Kriteria")
+st.subheader("⚖️ Bobot Kriteria")
 
 col1, col2, col3, col4, col5 = st.columns(5)
 
@@ -65,10 +201,10 @@ bobot = np.array([
     b_aftersales
 ])
 
-# Normalisasi bobot
 bobot = bobot / bobot.sum()
 
 st.write("Bobot Normalisasi:")
+
 st.write({
     "Harga": round(bobot[0], 3),
     "BBM": round(bobot[1], 3),
@@ -77,11 +213,11 @@ st.write({
     "AfterSales": round(bobot[4], 3)
 })
 
-# ==========================
+# =====================================================
 # TOPSIS
-# ==========================
+# =====================================================
 
-if st.button("Proses TOPSIS"):
+if st.button("🚀 Proses TOPSIS"):
 
     X = df[
         [
@@ -93,14 +229,15 @@ if st.button("Proses TOPSIS"):
         ]
     ].values
 
-    # ----------------------
+    # =================================================
     # 1. Normalisasi
-    # ----------------------
+    # =================================================
 
     pembagi = np.sqrt((X ** 2).sum(axis=0))
     R = X / pembagi
 
     st.subheader("Matriks Normalisasi")
+
     st.dataframe(
         pd.DataFrame(
             R,
@@ -112,16 +249,18 @@ if st.button("Proses TOPSIS"):
                 "AfterSales"
             ],
             index=df["Mobil"]
-        )
+        ),
+        use_container_width=True
     )
 
-    # ----------------------
+    # =================================================
     # 2. Matriks Terbobot
-    # ----------------------
+    # =================================================
 
     Y = R * bobot
 
     st.subheader("Matriks Terbobot")
+
     st.dataframe(
         pd.DataFrame(
             Y,
@@ -133,12 +272,13 @@ if st.button("Proses TOPSIS"):
                 "AfterSales"
             ],
             index=df["Mobil"]
-        )
+        ),
+        use_container_width=True
     )
 
-    # ----------------------
+    # =================================================
     # 3. Solusi Ideal
-    # ----------------------
+    # =================================================
 
     benefit = [False, True, True, True, True]
 
@@ -146,6 +286,7 @@ if st.button("Proses TOPSIS"):
     ideal_neg = []
 
     for i in range(len(benefit)):
+
         if benefit[i]:
             ideal_pos.append(Y[:, i].max())
             ideal_neg.append(Y[:, i].min())
@@ -156,16 +297,21 @@ if st.button("Proses TOPSIS"):
     ideal_pos = np.array(ideal_pos)
     ideal_neg = np.array(ideal_neg)
 
-    # ----------------------
-    # 4. Jarak Ideal
-    # ----------------------
+    # =================================================
+    # 4. Jarak Solusi Ideal
+    # =================================================
 
-    D_plus = np.sqrt(((Y - ideal_pos) ** 2).sum(axis=1))
-    D_minus = np.sqrt(((Y - ideal_neg) ** 2).sum(axis=1))
+    D_plus = np.sqrt(
+        ((Y - ideal_pos) ** 2).sum(axis=1)
+    )
 
-    # ----------------------
+    D_minus = np.sqrt(
+        ((Y - ideal_neg) ** 2).sum(axis=1)
+    )
+
+    # =================================================
     # 5. Nilai Preferensi
-    # ----------------------
+    # =================================================
 
     V = D_minus / (D_plus + D_minus)
 
@@ -184,7 +330,7 @@ if st.button("Proses TOPSIS"):
         len(hasil) + 1
     )
 
-    st.subheader("Hasil Ranking")
+    st.subheader("🏆 Hasil Ranking")
 
     st.dataframe(
         hasil,
