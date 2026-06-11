@@ -2,6 +2,14 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 
+CSV_FILE = "mobil_toyota.csv"
+
+def simpan_csv():
+    st.session_state.data_mobil.to_csv(
+        CSV_FILE,
+        index=False
+    )
+
 st.set_page_config(
     page_title="SPK Mobil Toyota - TOPSIS",
     page_icon="🚗",
@@ -15,20 +23,19 @@ st.title("🚗 SPK Pemilihan Mobil Toyota Menggunakan TOPSIS")
 # =====================================================
 
 if "data_mobil" not in st.session_state:
-    st.session_state.data_mobil = pd.DataFrame({
-        "Mobil": [
-            "Toyota Avanza",
-            "Toyota Rush",
-            "Toyota Veloz Hybrid",
-            "Toyota Innova Reborn",
-            "Toyota Innova Zenix Hybrid"
-        ],
-        "Harga": [230, 310, 320, 430, 540],
-        "BBM": [14, 13, 29, 12, 20],
-        "Keamanan": [3, 4, 4, 4, 5],
-        "SparePart": [5, 5, 4, 4, 4],
-        "AfterSales": [5, 5, 4, 5, 5]
-    })
+    try:
+        st.session_state.data_mobil = pd.read_csv(CSV_FILE)
+    except FileNotFoundError:
+        st.session_state.data_mobil = pd.DataFrame(
+            columns=[
+                "Mobil",
+                "Harga",
+                "BBM",
+                "Keamanan",
+                "SparePart",
+                "AfterSales"
+            ]
+        )
 
 df = st.session_state.data_mobil
 
@@ -65,7 +72,10 @@ with st.sidebar.form("form_tambah"):
             ignore_index=True
         )
 
+        simpan_csv()
+
         st.success("Data berhasil ditambahkan!")
+        st.rerun()
 
 # =====================================================
 # READ DATA
@@ -78,6 +88,9 @@ st.dataframe(
     use_container_width=True
 )
 
+if df.empty:
+    st.warning("Belum ada data mobil.")
+    st.stop()
 # =====================================================
 # UPDATE DATA
 # =====================================================
@@ -142,8 +155,14 @@ with st.form("form_edit"):
             edit_aftersales
         ]
 
-        st.success("Data berhasil diupdate!")
+        simpan_csv()
 
+        st.success("Data berhasil diupdate!")
+        st.rerun()
+        
+if df.empty:
+    st.warning("Belum ada data mobil.")
+    st.stop()
 # =====================================================
 # DELETE DATA
 # =====================================================
@@ -165,8 +184,10 @@ if st.button("Hapus Data"):
         .reset_index(drop=True)
     )
 
-    st.success("Data berhasil dihapus!")
+    simpan_csv()
 
+    st.success("Data berhasil dihapus!")
+    st.rerun()
 # Refresh dataframe
 df = st.session_state.data_mobil
 
