@@ -179,19 +179,54 @@ st.subheader("⚖️ Bobot Kriteria")
 col1, col2, col3, col4, col5 = st.columns(5)
 
 with col1:
-    b_harga = st.slider("Harga", 1, 10, 5)
+    b_harga = st.number_input(
+        "Harga",
+        min_value=0.1,
+        max_value=10.0,
+        value=5.0,
+        step=0.1,
+        format="%.1f"
+    )
 
 with col2:
-    b_bbm = st.slider("BBM", 1, 10, 6)
+    b_bbm = st.number_input(
+        "BBM",
+        min_value=0.1,
+        max_value=10.0,
+        value=6.0,
+        step=0.1,
+        format="%.1f"
+    )
 
 with col3:
-    b_keamanan = st.slider("Keamanan", 1, 10, 4)
+    b_keamanan = st.number_input(
+        "Keamanan",
+        min_value=0.1,
+        max_value=10.0,
+        value=4.0,
+        step=0.1,
+        format="%.1f"
+    )
 
 with col4:
-    b_sparepart = st.slider("Spare Part", 1, 10, 3)
+    b_sparepart = st.number_input(
+        "Spare Part",
+        min_value=0.1,
+        max_value=10.0,
+        value=3.0,
+        step=0.1,
+        format="%.1f"
+    )
 
 with col5:
-    b_aftersales = st.slider("After Sales", 1, 10, 2)
+    b_aftersales = st.number_input(
+        "After Sales",
+        min_value=0.1,
+        max_value=10.0,
+        value=2.0,
+        step=0.1,
+        format="%.1f"
+    )
 
 bobot = np.array([
     b_harga,
@@ -296,6 +331,37 @@ if st.button("🚀 Proses TOPSIS"):
 
     ideal_pos = np.array(ideal_pos)
     ideal_neg = np.array(ideal_neg)
+
+    st.subheader("✅ Solusi Ideal")
+    st.write("Ideal Positif (A+)")
+    st.dataframe(
+        pd.DataFrame(
+            [ideal_pos],
+            columns=[
+                "Harga",
+                "BBM",
+                "Keamanan",
+                "SparePart",
+                "AfterSales"
+            ]
+        ),
+        use_container_width=True
+    )
+
+    st.write("Ideal Negatif (A-)")
+    st.dataframe(
+        pd.DataFrame(
+            [ideal_neg],
+            columns=[
+                "Harga",
+                "BBM",
+                "Keamanan",
+                "SparePart",
+                "AfterSales"
+            ]
+        ),
+        use_container_width=True
+    )
 
     # =================================================
     # 4. Jarak Solusi Ideal
